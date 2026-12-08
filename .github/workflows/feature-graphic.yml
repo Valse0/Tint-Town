@@ -1,6 +1,7 @@
 name: Build store feature graphic
 
 on:
+  workflow_dispatch:
   push:
     paths:
       - 'docs/store/feature-graphic-source.png'
