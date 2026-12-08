@@ -1,0 +1,49 @@
+name: Build store feature graphic
+
+on:
+  push:
+    paths:
+      - 'docs/store/feature-graphic-source.png'
+      - '.github/workflows/feature-graphic.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install Pillow
+      - name: Create 1024x500 feature graphic
+        run: |
+          python - <<'PY'
+          from PIL import Image
+          source = Image.open("docs/store/feature-graphic-source.png").convert("RGB")
+          width, height = source.size
+          target_ratio = 1024 / 500
+          crop_height = round(width / target_ratio)
+          top = max(0, (height - crop_height) // 2)
+          if crop_height > height:
+              crop_width = round(height * target_ratio)
+              left = max(0, (width - crop_width) // 2)
+              source = source.crop((left, 0, left + crop_width, height))
+          else:
+              source = source.crop((0, top, width, top + crop_height))
+          source.resize((1024, 500), Image.Resampling.LANCZOS).save(
+              "docs/store/feature-graphic.png", format="PNG", optimize=True
+          )
+          result = Image.open("docs/store/feature-graphic.png")
+          assert result.size == (1024, 500), result.size
+          print(f"Created {result.size[0]}x{result.size[1]} feature graphic")
+          PY
+      - name: Commit generated graphic
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/store/feature-graphic.png
+          git diff --cached --quiet || git commit -m "Add 1024x500 store feature graphic"
+          git push
